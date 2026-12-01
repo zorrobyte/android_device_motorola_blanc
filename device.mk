@@ -33,6 +33,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/fstab.qcom:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom \
     $(LOCAL_PATH)/rootdir/etc/fstab.qcom:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom
 
+# Cover panel policy for the stock-vendor build.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/displayconfig/display_id_4630947043778501780.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630947043778501780.xml
+
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 
