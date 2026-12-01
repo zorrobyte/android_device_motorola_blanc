@@ -78,9 +78,44 @@ Recovery from a bad flash: reflash the three stock images (extract from factory 
 
 | Issue | Status |
 |---|---|
-| Cover display ran at 60 Hz (supports 165) | **Fixed** via `overlay/` (`config_defaultPeakRefreshRate=165`, `config_defaultRefreshRate=0`). Root cause: cover panel's HWC default mode is 60 Hz; stock relies on Moto's adaptive-refresh service (product partition) which Lineage replaces. |
+| Cover scrolling at 60 Hz | [Cover display refresh rate](#cover-display-refresh-rate) documents the panel policy and the verified settings for existing installs. |
 | Selfie camera fails when folded (cover display) | **Under investigation.** Fold state reaches the CamX HAL correctly (verified `0x4`/`0x0` live); the Moto-customized HAL still rejects logical camera 1 (`CamxResultEInvalidArg` at `camxhal3module.cpp:1473`) while folded. HAL strings show fold-dependent camera classes (`AvailableOnlyInFoldedState`…) — the cover lens appears to be a hidden aux camera ID; stock reaches it via Moto-private vendor tags (`com.lenovo.moto.clientapp`). Next: QTI `exposeAuxCamera` experiment (needs root). Selfie works unfolded. |
 | Magisk root lost after data wipe | Magisk is still in stock `init_boot`; reinstall the Magisk app and let it repair the environment. |
+
+## Cover display refresh rate
+
+On the XT2651-2 running the unofficial 23.2 build on Motorola firmware `W3WBS36.36-123-2-1`, scrolling Settings on the cover rendered at 60 Hz. The cover advertised 165 Hz and the inner panel advertised 120 Hz. Battery Saver was off. The framework overlay contained peak/default values of 165/0, but the cover loaded Android’s static secondary-display defaults. With the phone folded, the display policy capped normal rendering at 60 Hz. Selecting the 165 Hz physical mode alone still rendered the scroll at 55 Hz.
+
+For new builds, `device.mk` installs a display configuration keyed to the cover panel's physical ID. It sets the default peak to 165 Hz and the default rate to 0 so the static 60 Hz vote no longer applies. The inner panel already loaded the framework overlay. This build-time change still needs a fresh-build handset test.
+
+### Existing installs
+
+On the tested phone, a 90 Hz minimum raised the measured cover scroll rate to 165 Hz in all three samples. This setting applies to both screens and can increase battery use. To reproduce with one USB-debugging-authorized Razr, first record the current values:
+
+```sh
+adb -d shell settings get system min_refresh_rate
+adb -d shell cmd display get-user-preferred-display-mode 0
+```
+
+With the phone **folded**, verify that display 0 is 1080 × 2520, then apply the settings:
+
+```sh
+adb -d shell cmd display get-active-mode 0
+adb -d shell settings put system min_refresh_rate 90.0
+adb -d shell cmd display set-user-preferred-display-mode 1080 2520 165 0 true
+```
+
+**Unfold** the phone. Verify that display 0 now reads 2232 × 2484 and record its existing preference before setting the inner panel:
+
+```sh
+adb -d shell cmd display get-active-mode 0
+adb -d shell cmd display get-user-preferred-display-mode 0
+adb -d shell cmd display set-user-preferred-display-mode 2232 2484 120 0 true
+```
+
+Check the active mode in each posture with `adb -d shell cmd display get-active-mode 0`. During a scroll, inspect the active panel’s `renderFrameRate` in `adb -d shell dumpsys display`. The handset reported preferred and active modes of 165 Hz cover and 120 Hz inner. The scroll samples were taken on the cover.
+
+To undo, restore the recorded minimum with `settings put`, or run `adb -d shell settings delete system min_refresh_rate` if it was `null`. For each panel, switch to its posture and restore its recorded mode, or run `adb -d shell cmd display clear-user-preferred-display-mode 0` if it previously had no preference.
 
 ## Repo layout
 
@@ -100,7 +135,7 @@ Recovery from a bad flash: reflash the three stock images (extract from factory 
 - [x] repo sync lineage-23.2 + device tree to `breakfast blanc`
 - [x] First build (1:08:41) and **first boot — SELinux enforcing**
 - [x] Wi-Fi, RIL, rear camera, inner selfie, sensors, battery
-- [x] Cover display 165 Hz (overlay)
+- [x] Cover display 165 Hz (verified on the existing install with the runtime settings above)
 - [ ] Cover-display selfie (hidden aux camera — in progress)
 - [ ] Fold/hinge transitions, dual-display handoff audit
 - [ ] Fingerprint, NFC, GPS, audio/calls/VoLTE, stylus, wireless charging

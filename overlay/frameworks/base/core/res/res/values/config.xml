@@ -4,12 +4,8 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <!-- Refresh rate: the cover panel's HWC default mode is 60 Hz although it
-         supports up to 165 Hz (inner panel defaults to 120 Hz). Stock handles
-         this with Moto's adaptive-refresh service on the product partition.
-         Peak 165 + default 0 lets DisplayModeDirector range up to each panel's
-         maximum instead of pinning the cover display at its 60 Hz default.
-         Verified on device: forcing 165 switches the cover panel cleanly. -->
+    <!-- Framework defaults for the primary panel. The cover has a separate
+         physical-display configuration under product/etc/displayconfig. -->
     <integer name="config_defaultPeakRefreshRate">165</integer>
     <integer name="config_defaultRefreshRate">0</integer>
 
